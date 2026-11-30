@@ -236,7 +236,26 @@ return [
             ['etiqueta' => 'Exportar CSV', 'params' => ['accion' => 'exportar', 'formato' => 'csv']],
             ['etiqueta' => 'Exportar TXT', 'params' => ['accion' => 'exportar', 'formato' => 'txt']],
             ['etiqueta' => 'Importar', 'params' => ['accion' => 'importar']],
+            ['etiqueta' => 'Planes de un coordinador', 'modulo' => 'coordinador/planes'],
         ],
+    ],
+
+    // Qué planes de estudio cubre un cargo de coordinación. Una licenciatura
+    // tiene varias versiones vigentes y todas van con el mismo coordinador;
+    // 'pista' muestra la versión junto al nombre para distinguirlas.
+    'coordinador/planes' => [
+        'archivo' => 'asignar.php',
+        'titulo'  => 'Planes del coordinador',
+        'oculto'  => true,
+        'sujeto'  => ['tabla' => 'coordinadores', 'muestra' => 'nombre'],
+        'pivote'  => ['tabla' => 'coordinador_plan', 'propia' => 'coordinador_id', 'ajena' => 'plan_id'],
+        'destino' => [
+            'tabla'    => 'planes_estudio',
+            'muestra'  => 'nombre',
+            'pista'    => 'version',
+            'etiqueta' => 'Planes',
+        ],
+        'volver' => 'coordinador/admin',
     ],
 
     'carga/admin' => [
