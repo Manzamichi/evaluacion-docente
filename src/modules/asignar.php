@@ -72,7 +72,8 @@ componente('asignador', [
     'etiqueta'  => $mod['destino']['etiqueta'],
     'opciones'  => opcionesDe($pdo, $mod['destino']),
     'muestra'   => $mod['destino']['muestra'],
-    'agrupa'    => $mod['destino']['agrupa'] ?? null,
+    // El componente pinta igual la categoría y la pista: un texto chico al lado.
+    'agrupa'    => $mod['destino']['agrupa'] ?? $mod['destino']['pista'] ?? null,
     'asignados' => pivoteAsignados($pdo, $mod['pivote'], $id),
     'volver'    => $mod['volver'],
 ]);
