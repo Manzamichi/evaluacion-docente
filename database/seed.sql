@@ -55,6 +55,7 @@ INSERT INTO modulos (nombre, descripcion, url, categoria, orden) VALUES
     ('Ciclos escolares', 'Semestres y el ciclo activo', 'ciclo/admin',     'Académico', 20),
     ('Asignaturas',  'Materias de cada plan',         'asignatura/admin',  'Académico', 30),
     ('Coordinadores', 'Cargos de coordinación',       'coordinador/admin', 'Académico', 40),
+    ('Planes del coordinador', 'Planes que cubre un cargo', 'coordinador/planes', 'Académico', 45),
     ('Cargas académicas', 'Alumno, asignatura y profesor por ciclo', 'carga/admin', 'Académico', 50),
     ('Evaluaciones', 'Periodos de evaluación',        'evaluacion/admin',  'Evaluación', 10),
     ('Selecciones',  'Quién ya evaluó cada carga',    'seleccion/admin',   'Evaluación', 20),
