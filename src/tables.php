@@ -467,7 +467,8 @@ return [
     ],
 
     // Los planes que coordina cada uno (pivote coordinador_plan) no son un
-    // CRUD: se asignarán con una pantalla tipo asignar.php.
+    // CRUD: se asignan en 'coordinador/planes' (asignar.php). Un cargo cubre
+    // varias versiones del mismo plan.
     'coordinadores' => [
         'etiqueta' => 'Coordinadores',
         'listar'   => ['id', 'nombre', 'profesor_nombres', 'profesor_apellido_paterno', 'profesor_apellido_materno'],
@@ -505,6 +506,9 @@ return [
                 'requerido'   => true,
                 'opciones_de' => ['tabla' => 'profesores', 'muestra' => 'clave', 'guarda' => 'id'],
             ],
+        ],
+        'acciones' => [
+            ['etiqueta' => 'Planes', 'modulo' => 'coordinador/planes'],
         ],
     ],
 
