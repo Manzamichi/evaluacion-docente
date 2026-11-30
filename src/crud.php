@@ -1042,6 +1042,8 @@ function moverEnLista(array $ids, int $id, int $paso): array
 /**
  * Filas del lado ajeno de un pivote, para llenar la lista de selección.
  * Con 'agrupa' se ordena y se separa por esa columna (las categorías del menú).
+ * Con 'pista' esa columna solo acompaña al texto y desempata el orden (la
+ * versión de un plan, cuando varios se llaman igual).
  */
 function opcionesDe(PDO $pdo, array $destino): array
 {
@@ -1052,6 +1054,9 @@ function opcionesDe(PDO $pdo, array $destino): array
         $cols[]  = $destino['agrupa'];
         $orden[] = ident($destino['agrupa']);
         $orden   = array_reverse($orden);
+    } elseif (isset($destino['pista'])) {
+        $cols[]  = $destino['pista'];
+        $orden[] = ident($destino['pista']);
     }
 
     $sql = 'SELECT ' . implode(', ', array_map('ident', $cols))
