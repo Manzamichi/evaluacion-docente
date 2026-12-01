@@ -1077,9 +1077,6 @@ function textoMuestra(string|array $muestra, string $alias): string
  */
 function opcionesDe(PDO $pdo, array $destino): array
 {
-    $cols  = ['id', $destino['muestra']];
-    $orden = [ident($destino['muestra'])];
-
     // 'muestra' en lista: el texto sale de textoMuestra(), con la clave 'texto'.
     if (is_array($destino['muestra'])) {
         $texto = textoMuestra($destino['muestra'], 't');
@@ -1088,6 +1085,9 @@ function opcionesDe(PDO $pdo, array $destino): array
             'SELECT t.id, ' . $texto . ' AS texto FROM ' . ident($destino['tabla']) . ' t ORDER BY ' . $texto
         )->fetchAll();
     }
+
+    $cols  = ['id', $destino['muestra']];
+    $orden = [ident($destino['muestra'])];
 
     if (isset($destino['agrupa'])) {
         $cols[]  = $destino['agrupa'];
