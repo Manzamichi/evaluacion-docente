@@ -262,6 +262,20 @@ foreach (array_keys($cfgCarga['calculadas']) as $col) {
 assert(!in_array('profesor_id', $cfgCarga['listar'], true));
 assert(array_keys(filtrosDesde($cfgCarga, ['profesor_apellido_paterno' => 'Pérez', 'profesor_id' => '1'])) === ['profesor_apellido_paterno']);
 
+// 'via': el ciclo y el profesor de una selección salen por su carga académica
+$cfgSel = tablaConfig('selecciones');
+$fkSel  = expresionesFk('selecciones', $cfgSel);
+
+assert(str_contains($fkSel['ciclo_nombre'], '`cargas_academicas` v') && str_contains($fkSel['ciclo_nombre'], '`selecciones`.`carga_academica_id`'));
+assert(str_contains($fkSel['profesor_nombres'], '`profesores`') && str_contains($fkSel['profesor_nombres'], 'SELECT v.`profesor_id`'));
+assert(!str_contains($fkSel['matricula'], ' v '));
+assert(str_contains($fkSel['evaluacion_fecha_inicio'], '`evaluaciones`'));
+
+// 'muestra' en lista: "clave - nombres apellidos"
+assert(textoMuestra('nombre', 'd') === 'd.`nombre`');
+assert(textoMuestra(['clave', 'nombres', 'apellido_paterno'], 'd')
+    === "CONCAT(d.`clave`, ' - ', CONCAT_WS(' ', d.`nombres`, d.`apellido_paterno`))");
+
 // Fecha de fin: el mismo día o después pasa; antes de la de inicio, no
 $cfgEval = tablaConfig('evaluaciones');
 $baseEval = [
