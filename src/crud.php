@@ -160,7 +160,9 @@ function literalSql(string $valor): string
  *   - Select fijo con 'texto_en_lista' => true: el texto de 'etiquetas' ('Sí')
  *     en vez del valor guardado ('1').
  *   - 'calculadas' de la tabla: columnas que no existen en ella y salen de otra
- *     por una FK (el nombre del profesor de una carga).
+ *     por una FK (el nombre del profesor de una carga). Con 'via' => ['tabla'
+ *     => ..., 'fk' => ...] la FK pasa antes por otra tabla (selecciones >
+ *     cargas_academicas > profesores).
  *
  * Es solo presentación: la columna guarda el valor real, y el formulario, la
  * exportación y la importación siguen trabajando con él.
@@ -180,7 +182,7 @@ function expresionesFk(string $tabla, array $cfg): array
         if ($origen !== null && ($origen['guarda'] ?? null) === 'id') {
             tablaConfig($origen['tabla']);
 
-            $expresiones[$col] = '(SELECT d.' . ident($origen['muestra'])
+            $expresiones[$col] = '(SELECT ' . textoMuestra($origen['muestra'], 'd')
                 . ' FROM ' . ident($origen['tabla']) . ' d'
                 . ' WHERE d.id = ' . ident($tabla) . '.' . ident($col) . ')';
         } elseif (!empty($campo['texto_en_lista']) && isset($campo['etiquetas'])) {
@@ -198,9 +200,21 @@ function expresionesFk(string $tabla, array $cfg): array
     foreach ($cfg['calculadas'] ?? [] as $col => $calculada) {
         tablaConfig($calculada['tabla']);
 
+        // Con 'via' hay un salto intermedio: la FK vive en la tabla de 'via',
+        // no en esta.
+        $origenFk = ident($tabla) . '.' . ident($calculada['fk']);
+
+        if (isset($calculada['via'])) {
+            tablaConfig($calculada['via']['tabla']);
+
+            $origenFk = '(SELECT v.' . ident($calculada['fk'])
+                . ' FROM ' . ident($calculada['via']['tabla']) . ' v'
+                . ' WHERE v.id = ' . ident($tabla) . '.' . ident($calculada['via']['fk']) . ')';
+        }
+
         $expresiones[$col] = '(SELECT d.' . ident($calculada['columna'])
             . ' FROM ' . ident($calculada['tabla']) . ' d'
-            . ' WHERE d.id = ' . ident($tabla) . '.' . ident($calculada['fk']) . ')';
+            . ' WHERE d.id = ' . $origenFk . ')';
     }
 
     return $expresiones;
@@ -1040,6 +1054,22 @@ function moverEnLista(array $ids, int $id, int $paso): array
 }
 
 /**
+ * Expresión SQL con el texto de un registro. 'muestra' es una columna o una
+ * lista: la primera va sola y el resto se une con espacios después de " - "
+ * (['clave', 'nombres', 'apellido_paterno'] => "A01 - Ana Pérez").
+ */
+function textoMuestra(string|array $muestra, string $alias): string
+{
+    $cols = array_map(static fn (string $c): string => $alias . '.' . ident($c), (array) $muestra);
+
+    if (count($cols) === 1) {
+        return $cols[0];
+    }
+
+    return 'CONCAT(' . array_shift($cols) . ", ' - ', CONCAT_WS(' ', " . implode(', ', $cols) . '))';
+}
+
+/**
  * Filas del lado ajeno de un pivote, para llenar la lista de selección.
  * Con 'agrupa' se ordena y se separa por esa columna (las categorías del menú).
  * Con 'pista' esa columna solo acompaña al texto y desempata el orden (la
@@ -1049,6 +1079,15 @@ function opcionesDe(PDO $pdo, array $destino): array
 {
     $cols  = ['id', $destino['muestra']];
     $orden = [ident($destino['muestra'])];
+
+    // 'muestra' en lista: el texto sale de textoMuestra(), con la clave 'texto'.
+    if (is_array($destino['muestra'])) {
+        $texto = textoMuestra($destino['muestra'], 't');
+
+        return $pdo->query(
+            'SELECT t.id, ' . $texto . ' AS texto FROM ' . ident($destino['tabla']) . ' t ORDER BY ' . $texto
+        )->fetchAll();
+    }
 
     if (isset($destino['agrupa'])) {
         $cols[]  = $destino['agrupa'];
@@ -1085,11 +1124,12 @@ function resuelveOpciones(PDO $pdo, array $cfg): array
         tablaConfig($origen['tabla']);
 
         $filas  = opcionesDe($pdo, $origen);
-        $guarda = $origen['guarda'] ?? $origen['muestra'];
+        $texto  = is_array($origen['muestra']) ? 'texto' : $origen['muestra'];
+        $guarda = $origen['guarda'] ?? $texto;
 
         // Strings: saneaEntrada() compara estricto contra lo que llega del POST.
         $cfg['campos'][$col]['opciones']  = array_map('strval', array_column($filas, $guarda));
-        $cfg['campos'][$col]['etiquetas'] = array_column($filas, $origen['muestra'], $guarda);
+        $cfg['campos'][$col]['etiquetas'] = array_column($filas, $texto, $guarda);
     }
 
     return $cfg;
