@@ -29,6 +29,8 @@ declare(strict_types=1);
  *                            esa columna vale eso. Si no, se oculta y se guarda NULL.
  *                 opciones_de  Igual que opciones, pero salen de otra tabla:
  *                            ['tabla' => 'categorias', 'muestra' => 'nombre'].
+ *                            'muestra' puede ser una lista de columnas: se ve
+ *                            "primera - resto" (clave - nombre completo).
  *                            La tabla debe estar declarada aquí (whitelist).
  *                            Con 'guarda' => 'id' se muestra 'muestra' pero se
  *                            guarda el id: es lo que necesita una FK a id.
@@ -47,6 +49,8 @@ declare(strict_types=1);
  *   calculadas  Columnas del listado que no existen en la tabla y salen de otra
  *               por una FK: 'nombre_columna' => ['etiqueta' => ..., 'tabla' => ...,
  *               'fk' => columna FK de esta tabla, 'columna' => columna de la otra].
+ *               Con 'via' => ['tabla' => ..., 'fk' => ...] la FK de esta tabla
+ *               apunta a la tabla de 'via', y es esta la que tiene 'fk'.
  *               Se ponen también en 'listar'. Solo se ven y se buscan: no se
  *               editan, ni se exportan ni se importan.
  *   acciones    Enlaces extra por fila hacia otro módulo, que reciben ?id=
@@ -501,10 +505,14 @@ return [
                 'requerido' => true,
             ],
             'profesor_id' => [
-                'etiqueta'    => 'Profesor (clave)',
+                'etiqueta'    => 'Profesor',
                 'tipo'        => 'select',
                 'requerido'   => true,
-                'opciones_de' => ['tabla' => 'profesores', 'muestra' => 'clave', 'guarda' => 'id'],
+                'opciones_de' => [
+                    'tabla'   => 'profesores',
+                    'muestra' => ['clave', 'nombres', 'apellido_paterno', 'apellido_materno'],
+                    'guarda'  => 'id',
+                ],
             ],
         ],
         'acciones' => [
@@ -622,7 +630,67 @@ return [
     // id: esas tablas no tienen una columna que sirva de nombre.
     'selecciones' => [
         'etiqueta' => 'Selecciones',
-        'listar'   => ['id', 'evaluacion_id', 'carga_academica_id', 'evaluo', 'fecha'],
+        'listar'   => [
+            'id', 'evaluacion_id', 'evaluacion_fecha_inicio', 'evaluacion_fecha_fin',
+            'carga_academica_id', 'ciclo_nombre', 'matricula', 'grupo',
+            'profesor_nombres', 'profesor_apellido_paterno', 'profesor_apellido_materno',
+            'evaluo', 'fecha',
+        ],
+        // Ciclo y profesor están en la carga, no en selecciones: van 'via' ella.
+        'calculadas' => [
+            'evaluacion_fecha_inicio' => [
+                'etiqueta' => 'Evaluación (fecha de inicio)',
+                'tabla'    => 'evaluaciones',
+                'fk'       => 'evaluacion_id',
+                'columna'  => 'fecha_inicio',
+            ],
+            'evaluacion_fecha_fin' => [
+                'etiqueta' => 'Evaluación (fecha de fin)',
+                'tabla'    => 'evaluaciones',
+                'fk'       => 'evaluacion_id',
+                'columna'  => 'fecha_fin',
+            ],
+            'ciclo_nombre' => [
+                'etiqueta' => 'Ciclo escolar',
+                'via'      => ['tabla' => 'cargas_academicas', 'fk' => 'carga_academica_id'],
+                'tabla'    => 'ciclos_escolares',
+                'fk'       => 'ciclo_escolar_id',
+                'columna'  => 'nombre',
+            ],
+            'matricula' => [
+                'etiqueta' => 'Matrícula',
+                'tabla'    => 'cargas_academicas',
+                'fk'       => 'carga_academica_id',
+                'columna'  => 'matricula',
+            ],
+            'grupo' => [
+                'etiqueta' => 'Grupo',
+                'tabla'    => 'cargas_academicas',
+                'fk'       => 'carga_academica_id',
+                'columna'  => 'grupo',
+            ],
+            'profesor_nombres' => [
+                'etiqueta' => 'Profesor (nombre)',
+                'via'      => ['tabla' => 'cargas_academicas', 'fk' => 'carga_academica_id'],
+                'tabla'    => 'profesores',
+                'fk'       => 'profesor_id',
+                'columna'  => 'nombres',
+            ],
+            'profesor_apellido_paterno' => [
+                'etiqueta' => 'Profesor (apellido paterno)',
+                'via'      => ['tabla' => 'cargas_academicas', 'fk' => 'carga_academica_id'],
+                'tabla'    => 'profesores',
+                'fk'       => 'profesor_id',
+                'columna'  => 'apellido_paterno',
+            ],
+            'profesor_apellido_materno' => [
+                'etiqueta' => 'Profesor (apellido materno)',
+                'via'      => ['tabla' => 'cargas_academicas', 'fk' => 'carga_academica_id'],
+                'tabla'    => 'profesores',
+                'fk'       => 'profesor_id',
+                'columna'  => 'apellido_materno',
+            ],
+        ],
         'campos'   => [
             'evaluacion_id' => [
                 'etiqueta'    => 'Evaluación',
