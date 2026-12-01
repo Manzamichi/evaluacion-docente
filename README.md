@@ -155,7 +155,8 @@ Tipos de campo disponibles: `text`, `email`, `number`, `date`, `textarea`,
 `select` (con `opciones` fijas, o `opciones_de => ['tabla' => 'categorias',
 'muestra' => 'nombre']` para sacarlas de otra tabla declarada en `tables.php`;
 agrega `'guarda' => 'id'` si la columna es una FK a `id`: muestra el nombre y
-guarda el id) y `password` (con `hash => true`). Un `number` acepta `min` y
+guarda el id; `muestra` también acepta una lista de columnas y se ve como
+`clave - nombres apellidos`) y `password` (con `hash => true`). Un `number` acepta `min` y
 `max` (se ponen en el `<input>` y se vuelven a validar al guardar), y cualquier
 campo acepta `defecto`, el valor con el que arranca en un alta.
 
@@ -172,8 +173,10 @@ encabezado de la etiqueta del campo; la búsqueda también usa el texto. Con
 que sea anterior a esa otra columna (el mismo día sí). La clave de tabla
 `calculadas` agrega al listado columnas que salen de otra tabla por una FK
 (`['tabla' => 'profesores', 'fk' => 'profesor_id', 'columna' => 'nombres',
-'etiqueta' => ...]`); se declaran también en `listar`, se pueden buscar y no se
-editan, exportan ni importan.
+'etiqueta' => ...]`); si la FK está en una tabla intermedia se agrega
+`'via' => ['tabla' => 'cargas_academicas', 'fk' => 'carga_academica_id']`. Se
+declaran también en `listar`, se pueden buscar y no se editan, exportan ni
+importan.
 
 Un campo de orden con `'al_final_de' => 'instrumento_id'` no se pide en el alta:
 `crear()` pone el siguiente número de ese grupo y el registro nuevo queda al
