@@ -1155,72 +1155,95 @@ function validaPatron(array $campo, string $valor): void
 }
 
 /**
+ * Errores de varios campos a la vez. Es una InvalidArgumentException: quien solo
+ * lee getMessage() (importación) ve el primero; el formulario usa $errores
+ * (columna => mensaje) para pintar cada uno bajo su campo.
+ */
+class ErrorValidacion extends InvalidArgumentException
+{
+    /** @param array<string, string> $errores */
+    public function __construct(public readonly array $errores)
+    {
+        parent::__construct((string) reset($errores));
+    }
+}
+
+/**
  * Filtra el request a las columnas declaradas en tables.php y valida cada una.
  * Cualquier campo que llegue por POST y no esté declarado se descarta.
  *
- * @throws InvalidArgumentException si algún valor no pasa la validación
+ * @throws ErrorValidacion si algún campo no pasa la validación (uno por columna)
  */
 function saneaEntrada(array $cfg, array $entrada, bool $esNuevo): array
 {
-    $datos = [];
+    $datos   = [];
+    $errores = [];
 
     foreach ($cfg['campos'] as $col => $campo) {
-        // Un campo con 'solo_si' que no aplica se guarda vacío, venga lo que venga.
-        if (isset($campo['solo_si'])) {
-            [$otra, $esperado] = $campo['solo_si'];
+        try {
+            // Un campo con 'solo_si' que no aplica se guarda vacío, venga lo que venga.
+            if (isset($campo['solo_si'])) {
+                [$otra, $esperado] = $campo['solo_si'];
 
-            if (trim((string) ($entrada[$otra] ?? '')) !== $esperado) {
-                $datos[$col] = null;
+                if (trim((string) ($entrada[$otra] ?? '')) !== $esperado) {
+                    $datos[$col] = null;
+                    continue;
+                }
+            }
+
+            $valor = match ($campo['tipo']) {
+                'pares' => textoDePares(filasDePares($entrada[$col] ?? ''), $campo['etiqueta']),
+                'html'  => limpiaHtml((string) ($entrada[$col] ?? '')),
+                default => trim((string) ($entrada[$col] ?? '')),
+            };
+
+            if (!empty($campo['hash'])) {
+                if ($valor === '') {
+                    if ($esNuevo) {
+                        throw new InvalidArgumentException("{$campo['etiqueta']} es obligatorio.");
+                    }
+                    continue; // al editar, dejarlo vacío significa "no cambiar"
+                }
+
+                validaPatron($campo, $valor);
+
+                $datos[$col] = password_hash($valor, PASSWORD_DEFAULT);
                 continue;
             }
-        }
 
-        $valor = match ($campo['tipo']) {
-            'pares' => textoDePares(filasDePares($entrada[$col] ?? ''), $campo['etiqueta']),
-            'html'  => limpiaHtml((string) ($entrada[$col] ?? '')),
-            default => trim((string) ($entrada[$col] ?? '')),
-        };
+            // Un 'al_final_de' vacío en un alta no falta: crear() lo calcula.
+            if ($valor === '' && !empty($campo['requerido']) && !($esNuevo && isset($campo['al_final_de']))) {
+                throw new InvalidArgumentException("{$campo['etiqueta']} es obligatorio.");
+            }
 
-        if (!empty($campo['hash'])) {
-            if ($valor === '') {
-                if ($esNuevo) {
-                    throw new InvalidArgumentException("{$campo['etiqueta']} es obligatorio.");
+            if (isset($campo['opciones']) && $valor !== '' && !in_array($valor, $campo['opciones'], true)) {
+                throw new InvalidArgumentException("Valor inválido en {$campo['etiqueta']}.");
+            }
+
+            // 'min'/'max' también van en el <input>, pero el navegador no es barrera.
+            if ($valor !== '' && (isset($campo['min']) || isset($campo['max']))) {
+                $rango = [
+                    'min_range' => $campo['min'] ?? PHP_INT_MIN,
+                    'max_range' => $campo['max'] ?? PHP_INT_MAX,
+                ];
+
+                if (filter_var($valor, FILTER_VALIDATE_INT, ['options' => $rango]) === false) {
+                    throw new InvalidArgumentException("Valor fuera de rango en {$campo['etiqueta']}.");
                 }
-                continue; // al editar, dejarlo vacío significa "no cambiar"
             }
 
-            validaPatron($campo, $valor);
-
-            $datos[$col] = password_hash($valor, PASSWORD_DEFAULT);
-            continue;
-        }
-
-        // Un 'al_final_de' vacío en un alta no falta: crear() lo calcula.
-        if ($valor === '' && !empty($campo['requerido']) && !($esNuevo && isset($campo['al_final_de']))) {
-            throw new InvalidArgumentException("{$campo['etiqueta']} es obligatorio.");
-        }
-
-        if (isset($campo['opciones']) && $valor !== '' && !in_array($valor, $campo['opciones'], true)) {
-            throw new InvalidArgumentException("Valor inválido en {$campo['etiqueta']}.");
-        }
-
-        // 'min'/'max' también van en el <input>, pero el navegador no es barrera.
-        if ($valor !== '' && (isset($campo['min']) || isset($campo['max']))) {
-            $rango = [
-                'min_range' => $campo['min'] ?? PHP_INT_MIN,
-                'max_range' => $campo['max'] ?? PHP_INT_MAX,
-            ];
-
-            if (filter_var($valor, FILTER_VALIDATE_INT, ['options' => $rango]) === false) {
-                throw new InvalidArgumentException("Valor fuera de rango en {$campo['etiqueta']}.");
+            if ($valor !== '') {
+                validaPatron($campo, $valor);
             }
-        }
 
-        if ($valor !== '') {
-            validaPatron($campo, $valor);
+            $datos[$col] = $valor === '' ? null : $valor;
+        } catch (InvalidArgumentException $e) {
+            $errores[$col] = $e->getMessage();
         }
+    }
 
-        $datos[$col] = $valor === '' ? null : $valor;
+    if ($errores !== []) {
+        throw new ErrorValidacion($errores);
     }
 
     verificaOrdenFechas($cfg, $datos);

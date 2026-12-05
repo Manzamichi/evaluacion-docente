@@ -23,6 +23,7 @@ $pagina = max(1, (int) ($_GET['pagina'] ?? 1));
 
 $pdo      = getDbConnection();
 $error    = null;
+$errores  = []; // columna => mensaje, de un formulario que no pasó la validación
 $registro = [];
 
 // No está en tables.php (no es una tabla del CRUD genérico): esta config solo
@@ -277,7 +278,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $accion === 'importar') {
         exit;
     } catch (InvalidArgumentException $e) {
         $pdo->rollBack();
-        $error    = $e->getMessage();
+        // Con errores por campo, cada uno sale bajo el suyo y no en el aviso.
+        if ($e instanceof ErrorValidacion) {
+            $errores = $e->errores;
+        } else {
+            $error = $e->getMessage();
+        }
         $registro = $_POST;
     } catch (PDOException) {
         $pdo->rollBack();
@@ -335,6 +341,7 @@ if ($accion !== 'listar' && $accion !== 'eliminar') {
         'm'          => $m,
         'cfg'        => $cfg,
         'registro'   => $registro,
+        'errores'    => $errores,
         'id'         => $id,
         'filtros'    => $filtros,
         'urlListado' => $urlListado,

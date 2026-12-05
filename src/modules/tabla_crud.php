@@ -24,6 +24,7 @@ $pagina = max(1, (int) ($_GET['pagina'] ?? 1));
 $pdo      = getDbConnection();
 $cfg      = resuelveOpciones($pdo, tablaConfig($tabla));
 $error    = null;
+$errores  = []; // columna => mensaje, de un formulario que no pasó la validación
 $registro = [];
 
 // Búsqueda por columna. filtrosDesde() descarta cualquier columna que la tabla
@@ -120,7 +121,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: ' . $urlListado);
             exit;
         } catch (InvalidArgumentException $e) {
-            $error    = $e->getMessage();
+            // Con errores por campo, cada uno sale bajo el suyo y no en el aviso.
+            if ($e instanceof ErrorValidacion) {
+                $errores = $e->errores;
+            } else {
+                $error = $e->getMessage();
+            }
             $registro = $_POST;
         } catch (PDOException) {
             // Al borrar, lo único que la base rechaza es una FK con RESTRICT
@@ -198,6 +204,7 @@ if ($listando) {
         'm'          => $m,
         'cfg'        => $cfg,
         'registro'   => $registro,
+        'errores'    => $errores,
         'id'         => $id,
         'filtros'    => $filtros,
         'urlListado' => $urlListado,
