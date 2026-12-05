@@ -563,4 +563,19 @@ putenv('PASSWORD_GENERICA');
 lanza('sin PASSWORD_GENERICA un alta importada debe rechazarse',
     static fn () => completaUsuario($cfgProf, ['correo' => 'a@b.mx'], true));
 
+// Plan de estudio: todos los errores salen juntos, uno por columna
+$planes = tablaConfig('planes_estudio');
+try {
+    saneaEntrada($planes, ['nombre' => '', 'siglas' => 'L1', 'clave' => 'ab', 'version' => '', 'fecha_inicio' => ''], true);
+    throw new RuntimeException('Falló: un plan inválido debe rechazarse');
+} catch (ErrorValidacion $e) {
+    assert(array_keys($e->errores) === ['nombre', 'siglas', 'clave', 'version', 'fecha_inicio']);
+    assert($e->errores['nombre'] === 'Nombre es obligatorio.');
+    assert($e->getMessage() === 'Nombre es obligatorio.');
+}
+
+$plan = saneaEntrada($planes, ['nombre' => 'Lic', 'siglas' => 'LIC', 'clave' => '2024', 'version' => '3', 'fecha_inicio' => '2024-08-01'], true);
+assert($plan['clave'] === '2024' && $plan['comentarios'] === null);
+assert(validarSoloLetras('Ñandú') && !validarSoloLetras('LI-C') && !validarSoloNumeros('2.1'));
+
 echo "OK: todas las comprobaciones pasaron.\n";

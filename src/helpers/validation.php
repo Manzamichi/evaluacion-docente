@@ -35,6 +35,18 @@ function validarUrlModulo(string $url): bool
     return preg_match('#^[a-zA-Z0-9_]+(/[a-zA-Z0-9_]+)*$#', trim($url)) === 1;
 }
 
+// Clave y versión de un plan de estudio: solo dígitos.
+function validarSoloNumeros(string $valor): bool
+{
+    return preg_match('/^\d+$/', trim($valor)) === 1;
+}
+
+// Siglas de un plan de estudio: solo letras (con acentos y ñ).
+function validarSoloLetras(string $valor): bool
+{
+    return preg_match('/^\p{L}+$/u', trim($valor)) === 1;
+}
+
 // --- Validación estricta de cuentas INET (retomar cuando vuelva el login con AD) ---
 
 function validarMatricula(string $matricula): bool
