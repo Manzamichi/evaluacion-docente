@@ -160,6 +160,12 @@ guarda el id; `muestra` también acepta una lista de columnas y se ve como
 `max` (se ponen en el `<input>` y se vuelven a validar al guardar), y cualquier
 campo acepta `defecto`, el valor con el que arranca en un alta.
 
+Un campo con `requerido => true` lleva un `*` rojo en la etiqueta. El formulario
+va con `novalidate`: valida el servidor y `saneaEntrada()` junta los errores de
+todos los campos en una `ErrorValidacion` (columna => mensaje), que el formulario
+pinta bajo cada campo. Con `'patron' => 'funcion'` el valor además debe pasar esa
+función de `helpers/validation.php` (p. ej. `validarSoloNumeros`, `validarSoloLetras`).
+
 Un `select` con `opciones` fijas puede mostrar otro texto con `etiquetas`
 (`['1' => 'Abierta']`). El tipo `pares` es una lista de opciones valor/respuesta
 con botones + y −; se guarda como `1:Sí,2:No`, así que el valor es entero y la
