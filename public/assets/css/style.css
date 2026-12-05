@@ -365,6 +365,17 @@ form small {
     font-size: 0.8rem;
 }
 
+/* Asterisco de campo obligatorio y mensaje de validación bajo el campo. */
+.obligatorio {
+    color: var(--peligro);
+}
+
+form small.error-campo {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--peligro);
+}
+
 /* 'form label' fija display: block, que le gana al atributo hidden de solo_si. */
 form [hidden] {
     display: none;

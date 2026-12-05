@@ -9,6 +9,7 @@ declare(strict_types=1);
  *   m           string  Url del módulo
  *   cfg         array   Configuración de la tabla
  *   registro    array   Valores actuales (vacío en un alta)
+ *   errores     array   columna => mensaje de lo que no pasó la validación
  *   id          int     0 en un alta
  *   filtros     array   Búsqueda activa, para conservarla al volver
  *   urlListado  string  A dónde va "Cancelar"
@@ -22,7 +23,8 @@ $accion = $nuevo
 
 <h1><?= $nuevo ? 'Nuevo' : 'Editar' ?> — <?= e($cfg['etiqueta']) ?></h1>
 
-<form method="post" action="<?= e($accion) ?>">
+<?php // novalidate: la validación es la del servidor, que avisa de todos los campos a la vez. ?>
+<form method="post" action="<?= e($accion) ?>" novalidate>
     <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
 
     <?php foreach ($cfg['campos'] as $col => $campo): ?>
@@ -42,6 +44,7 @@ $accion = $nuevo
                 default                         => (string) ($registro[$col] ?? ''),
             },
             'nuevo' => $nuevo,
+            'error' => $errores[$col] ?? '',
         ]); ?>
     <?php endforeach; ?>
 

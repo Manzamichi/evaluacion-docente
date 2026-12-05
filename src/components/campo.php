@@ -12,9 +12,13 @@ declare(strict_types=1);
  *                        'pares' que vuelve de un POST con error llega como array.
  *   nuevo  bool    true si es un alta; los campos con hash solo son
  *                  obligatorios al dar de alta
+ *   error  string  Mensaje de validación de este campo ('' si no hay)
  */
 
 $requerido = !empty($campo['requerido']) && ($nuevo || empty($campo['hash']));
+
+// Un asterisco rojo tras la etiqueta marca el campo obligatorio.
+$marca = $requerido ? ' <b class="obligatorio" aria-hidden="true">*</b>' : '';
 
 if ($nuevo && $valor === '' && isset($campo['defecto'])) {
     $valor = (string) $campo['defecto'];
@@ -27,7 +31,7 @@ $soloSi = isset($campo['solo_si'])
 ?>
 <?php if ($campo['tipo'] === 'pares'): ?>
     <fieldset class="pares" <?= $soloSi ?>>
-        <legend><?= e($campo['etiqueta']) ?></legend>
+        <legend><?= e($campo['etiqueta']) ?><?= $marca ?></legend>
 
         <div class="pares-filas">
             <?php foreach (filasDePares($valor) ?: [['', '']] as [$v, $t]): ?>
@@ -46,6 +50,9 @@ $soloSi = isset($campo['solo_si'])
 
         <button type="button" class="boton" data-pares="agregar" aria-label="Agregar opción">+</button>
         <button type="button" class="boton" data-pares="quitar" aria-label="Quitar la última opción">−</button>
+        <?php if ($error !== ''): ?>
+            <small class="error-campo"><?= e($error) ?></small>
+        <?php endif; ?>
     </fieldset>
     <?php return; ?>
 <?php endif; ?>
@@ -53,15 +60,18 @@ $soloSi = isset($campo['solo_si'])
     <?php // Fuera de <label>: con los botones del editor dentro, un clic en
           // cualquier parte del label activaría el primero (negrita). ?>
     <div class="campo-html" <?= $soloSi ?>>
-        <span id="etiqueta-<?= e($col) ?>"><?= e($campo['etiqueta']) ?></span>
+        <span id="etiqueta-<?= e($col) ?>"><?= e($campo['etiqueta']) ?><?= $marca ?></span>
         <input type="hidden" name="<?= e($col) ?>" value="<?= e(limpiaHtml((string) $valor)) ?>">
         <?php // editor.js monta Quill aquí. Sin JavaScript se ve el texto y se conserva. ?>
         <div class="editor-html" aria-labelledby="etiqueta-<?= e($col) ?>"><?= limpiaHtml((string) $valor) ?></div>
+        <?php if ($error !== ''): ?>
+            <small class="error-campo"><?= e($error) ?></small>
+        <?php endif; ?>
     </div>
     <?php return; ?>
 <?php endif; ?>
 <label <?= $soloSi ?>>
-    <span><?= e($campo['etiqueta']) ?></span>
+    <span><?= e($campo['etiqueta']) ?><?= $marca ?></span>
 
     <?php if ($campo['tipo'] === 'select'): ?>
         <select name="<?= e($col) ?>">
@@ -86,5 +96,9 @@ $soloSi = isset($campo['solo_si'])
 
     <?php if (!empty($campo['hash']) && !$nuevo): ?>
         <small>Déjalo vacío para conservar la contraseña actual.</small>
+    <?php endif; ?>
+
+    <?php if ($error !== ''): ?>
+        <small class="error-campo"><?= e($error) ?></small>
     <?php endif; ?>
 </label>
